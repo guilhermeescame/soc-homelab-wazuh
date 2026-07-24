@@ -46,12 +46,12 @@ Some risk survives all of the above. The response trusts the known-hosts list co
 
 | Risk | Safeguard | Exercised in UC-04? |
 |---|---|---|
-| Block a legitimate source | Response fires only on the enriched rule; known-hosts allow-list; timeout auto-reversal | To confirm |
-| Lock out the management path | Management host on the list; `MGMT-to-SOC` without NAT; RDP path outside the trigger | To confirm |
-| Response storm from a burst | Native active-response deduplication (one block per address) | To confirm |
-| Overreach on the domain controller | Minimal action — one address, inbound, host firewall, timed | To confirm |
-| Reaction latency (operational limit) | None — reactive by design; contains the next attempt | To confirm |
-| Notification flood | Documented gap; severity filter; rate limiting deferred | To confirm |
+| Block a legitimate source | Response fires only on the enriched rule; known-hosts allow-list; timeout auto-reversal | Shown — UC-04 |
+| Lock out the management path | Management host on the list; `MGMT-to-SOC` without NAT; RDP path outside the trigger | Shown indirectly — UC-04 |
+| Response storm from a burst | Native active-response deduplication (one block per address) | Shown — UC-04 |
+| Overreach on the domain controller | Minimal action — one address, inbound, host firewall, timed | Shown — UC-04 |
+| Reaction latency (operational limit) | None — reactive by design; contains the next attempt | Shown — UC-04 |
+| Notification flood | Documented gap; severity filter; rate limiting deferred | Gap, seen in UC-04 |
 | Webhook exposure / egress loss | Secret kept off the repository; rotation on exposure; core chain independent of egress | n/a |
 
-UC-04 re-runs the UC-02 brute force against this hardened pipeline, and is where the first five rows are actually tested.
+UC-04 re-ran the UC-02 brute force against this hardened pipeline and put the first five rows to the test — the [report](../investigations/UC-04/report.md) shows each, and notes where the management row rests on the block staying narrow rather than on a direct test.
