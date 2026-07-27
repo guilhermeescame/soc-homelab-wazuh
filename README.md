@@ -1,5 +1,7 @@
 # SOC Home Lab: End-to-End Security Monitoring with Wazuh, Suricata, and FortiGate
 
+*Também disponível em português: [README.pt-BR.md](./README.pt-BR.md)*
+
 A small Security Operations Center built from scratch on a dedicated VMware ESXi host. The lab combines firewall, network, identity, and endpoint telemetry into a single monitoring workflow — and documents every decision, limitation, and test result along the way.
 
 **Current stage:** Chapter 3 complete — the lab detects, responds, and reports. Milestone-level status lives in the [Roadmap](./ROADMAP.md).
@@ -143,6 +145,7 @@ Each milestone produces one document, written as the work happens:
 ```
 .
 ├── README.md            ← you are here
+├── README.pt-BR.md      ← Portuguese version
 ├── ROADMAP.md           ← milestone status
 ├── LICENSE              ← MIT
 ├── docs/
