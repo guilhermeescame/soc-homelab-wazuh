@@ -73,7 +73,7 @@ Excluded from Chapter 1:
 - high availability, clustering, or production-scale architecture;
 - internet-facing lab services;
 - real malware execution;
-- tests against public or third-party systems;
+- attacks or intrusive testing against public or third-party systems (the sensor validation does fetch a benign page from `testmynids.org`, a service published for that purpose);
 - complete infrastructure automation;
 - Sysmon deployment and tuning;
 - suspicious PowerShell execution scenarios;

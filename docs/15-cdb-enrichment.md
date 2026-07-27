@@ -20,6 +20,8 @@ Enrichment needs a reference for what "known" means. That reference is a CDB lis
 ![The known-hosts list on the manager](./img/15-cdb/01-known-hosts-list.png)
 *The list at `/var/ossec/etc/lists/known-hosts`: the SOC-network hosts from the IP plan, keyed by address. Kali (10.10.20.10) is deliberately absent — it is the source the rule is meant to flag.*
 
+The list gained a seventh entry in the next milestone, when the management workstation was added before the Active Response was armed; the committed copy at [`detection/known-hosts`](../detection/known-hosts) reflects that final state.
+
 The list is registered inside the existing `<ruleset>` block in `ossec.conf`, alongside the built-in lists the manager already loads:
 
 ```xml

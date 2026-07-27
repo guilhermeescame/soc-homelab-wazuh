@@ -17,10 +17,11 @@ The core workflow, end to end:
 1. Kali Linux generates controlled test activity from an isolated network.
 2. FortiGate routes, filters, and logs the traffic between the Attack and SOC networks.
 3. Suricata watches the monitored segment passively, while the endpoints produce system and identity telemetry.
-4. Wazuh centralizes everything — it's where the investigation happens.
-5. Each test scenario ends with reviewed evidence and a written investigation report.
+4. Wazuh centralizes everything — it's where detection, investigation, and response happen.
+5. High-severity alerts trigger a reversible block on the attacked host and a notification to a private channel.
+6. Each test scenario ends with reviewed evidence and a written investigation report.
 
-Chapter 1 validates this workflow through two scenarios: network discovery from Kali (UC-01) and repeated authentication failures against Active Directory (UC-02). Their full definitions, required evidence, and acceptance criteria are in the [Chapter 1 Scope](./docs/00-project-scope.md).
+Four scenarios validate the workflow as it grew: network discovery from Kali ([UC-01](./investigations/UC-01/report.md)) and authentication failures against Active Directory ([UC-02](./investigations/UC-02/report.md)) in Chapter 1, a PowerShell download cradle on the Windows endpoint ([UC-03](./investigations/UC-03/report.md)) in Chapter 2, and the full detect-block-reverse-notify cycle ([UC-04](./investigations/UC-04/report.md)) in Chapter 3. Each chapter's boundaries and acceptance criteria live in its scope document — [Chapter 1](./docs/00-project-scope.md), [Chapter 2](./docs/08-chapter-2-scope.md), [Chapter 3](./docs/14-chapter-3-scope.md).
 
 ## What this project demonstrates
 
@@ -29,6 +30,8 @@ Skills exercised across the lab, each backed by a document with evidence:
 - **Network segmentation and firewall policy design** under a hard constraint — the evaluation license allows exactly three policies, and the design spends them deliberately.
 - **SIEM deployment and telemetry pipelines** — agent enrollment, syslog ingestion, and file-based collection converging on a single Wazuh node.
 - **Passive network monitoring** — IDS placement, capture interface design, and the virtual switch configuration that makes sniffing possible.
+- **Detection engineering** — endpoint telemetry profiled before any rule was written, custom Wazuh rules built against controlled attacks, tuned against the false positives they raised, and mapped to MITRE ATT&CK.
+- **Automated response** — alert enrichment that separates known hosts from unknown ones, a reversible host block triggered by the enriched alert, notifications out of the SIEM, and the operational risks documented before the automation was armed.
 - **Evidence-based validation** — every milestone closes with controlled tests, expected-versus-observed results, and reviewed screenshots, not with "it's installed".
 - **Virtualization and infrastructure operations** — ESXi networking, resource allocation, and the trade-offs of running a lab on one physical box.
 
@@ -38,11 +41,12 @@ The lab runs on a dedicated VMware ESXi 6.7 host: a 14-core Intel Xeon E5-2680 v
 
 Only the external virtual switch has a physical uplink. The SOC and Attack networks are internal to the host, and the FortiGate is the only routed path between them.
 
-Every path shown is a deployed and validated telemetry flow.
+Every path shown is deployed and validated — solid arrows carry telemetry into Wazuh, dashed arrows are the response and notification added in Chapter 3.
 
 ```mermaid
 flowchart LR
     PHYSICAL["Physical Network and Internet"]
+    DISCORD["Discord<br/>private channel"]
 
     subgraph ESXI["Dedicated VMware ESXi 6.7 Host"]
         WAN["WAN Soc<br/>vSwitch0 with uplink"]
@@ -74,6 +78,9 @@ flowchart LR
     WIN10 -->|"Wazuh Agent"| WAZUH
     DEBIAN -->|"Wazuh Agent"| WAZUH
     SURICATA -->|"eve.json via Wazuh Agent"| WAZUH
+
+    WAZUH -.->|"Active Response<br/>firewall block"| AD
+    WAZUH -.->|"Alerts level 12+"| DISCORD
 ```
 
 ## Technology choices
@@ -88,6 +95,7 @@ flowchart LR
 | Active Directory + Windows 10 | Identity, authentication, and Windows endpoint telemetry. |
 | Debian Desktop | Linux endpoint visibility. |
 | Kali Linux | Source of controlled test traffic, kept inside the isolated Attack Network. |
+| Discord (webhook) | Notification channel for high-severity alerts, reached by a custom integration on the manager. |
 
 ## Design decisions worth a closer look
 
@@ -136,6 +144,7 @@ Each milestone produces one document, written as the work happens:
 .
 ├── README.md            ← you are here
 ├── ROADMAP.md           ← milestone status
+├── LICENSE              ← MIT
 ├── docs/
 │   ├── NN-*.md          ← one document per milestone (see the table above)
 │   └── img/             ← sanitized evidence, one folder per document
@@ -152,19 +161,21 @@ Each milestone produces one document, written as the work happens:
     └── UC-04/
 ```
 
-## Where the project is now
+## What each chapter delivered
 
-Chapters 1 and 2 are complete. The first built and validated the full telemetry pipeline — every endpoint reporting to Wazuh as an active agent, FortiGate logs arriving by syslog, Suricata's `eve.json` reaching the SIEM through the host agent — and closed two investigations traced from the attacker's action to the SIEM: network discovery in [UC-01](./investigations/UC-01/report.md) and a credential brute force in [UC-02](./investigations/UC-02/report.md). The second turned that visibility into detection: Sysmon on the Windows endpoint ([deployment](./docs/09-sysmon-deployment.md), [baseline](./docs/10-sysmon-baseline.md)), a controlled PowerShell cradle captured in [UC-03](./investigations/UC-03/report.md), and a custom rule that alerts on it — [built](./docs/11-custom-detection-rule.md), [tuned against false positives](./docs/12-rule-tuning.md), and [mapped to ATT&CK](./docs/13-chapter-2-closure.md).
+Chapters 1 and 2 built the seeing half. The first built and validated the full telemetry pipeline — every endpoint reporting to Wazuh as an active agent, FortiGate logs arriving by syslog, Suricata's `eve.json` reaching the SIEM through the host agent — and closed two investigations traced from the attacker's action to the SIEM: network discovery in [UC-01](./investigations/UC-01/report.md) and a credential brute force in [UC-02](./investigations/UC-02/report.md). The second turned that visibility into detection: Sysmon on the Windows endpoint ([deployment](./docs/09-sysmon-deployment.md), [baseline](./docs/10-sysmon-baseline.md)), a controlled PowerShell cradle captured in [UC-03](./investigations/UC-03/report.md), and a custom rule that alerts on it — [built](./docs/11-custom-detection-rule.md), [tuned against false positives](./docs/12-rule-tuning.md), and [mapped to ATT&CK](./docs/13-chapter-2-closure.md).
 
 Chapter 3 built the acting half. Enrichment came first: a known-hosts list and a rule that weights authentication failures by source ([C3-02](./docs/15-cdb-enrichment.md)), so a brute force from an unknown address rises to a high-severity alert while an ordinary failed login from a domain host does not. Response followed: a small, reversible Wazuh Active Response ([C3-03](./docs/16-active-response.md)) that fires on that elevated alert, blocks the source on the domain controller, contains a repeat attempt, and lifts the block on a timeout. Then notifications: a custom integration ([C3-04](./docs/17-discord-notifications.md)) that carries every high-severity alert to a Discord channel. Before validating any of it, the response safeguards and operational risks were written down ([C3-05](./docs/18-response-safeguards.md)). The whole chain was then put to the test in [UC-04](./investigations/UC-04/report.md), and the [Chapter 3 Closure](./docs/19-chapter-3-closure.md) reviews the criteria, versions, limitations, and lessons.
 
-## What comes next
+## Where it stops, and what would extend it
 
-The response works for one technique on one host, which is where its edges are: containment stops at the domain controller's own firewall rather than the FortiGate, only the DC acts on an alert, and the known-hosts list is maintained by hand. Extending any of that — edge blocking, a second responding agent, a list generated from inventory — is one direction. Turning to a different part of the SOC is another. The next chapter picks one.
+Three chapters took the lab from an empty hypervisor to a pipeline that sees an attack, alerts on it, contains it, and reports it. That is where this project ends, and its edges are worth stating for anyone reading the work: the response covers one technique on one host, containment reaches no further than the domain controller's own firewall, and the known-hosts list is maintained by hand.
+
+Each of those is a natural extension rather than a defect — edge blocking through the FortiGate API, a second responding agent, a list generated from inventory, notification aggregation that survives a burst. The per-chapter closures ([1](./docs/07-chapter-1-closure.md), [2](./docs/13-chapter-2-closure.md), [3](./docs/19-chapter-3-closure.md)) record the limitations behind each of them in detail.
 
 ## Safety and ethical boundaries
 
-Every test targets systems owned by the lab, inside the isolated environment. Nothing faces the internet, no third-party systems are touched, and no real malware is used. Anything published — screenshots, configurations, events, log samples — is reviewed first to remove credentials, personal data, and unnecessary infrastructure details.
+Every attack simulation targets systems owned by the lab, inside the isolated environment. Nothing is exposed to the internet and no real malware is used. Two connections do leave the lab, and neither is an attack: the sensor and endpoint validations fetch a benign page from `testmynids.org`, a public service built for exactly that purpose, and the Chapter 3 notifications post to a private Discord channel through a webhook. Anything published — screenshots, configurations, events, log samples — is reviewed first to remove credentials, personal data, and unnecessary infrastructure details.
 
 ## Connect
 

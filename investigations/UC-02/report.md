@@ -78,6 +78,8 @@ That correlation is the whole mechanism. A single failed logon is indistinguisha
 
 One extension was left on the table: with eight attempts, a domain lockout policy could have locked `svc-test` and produced an Event ID 4740, which would show the defensive side effect of the attack. No lockout was captured here; the account's disposable status is what made the risk acceptable to ignore.
 
+Two chapters later this same attack was run again, against a pipeline that had learned to answer it — the alert is raised by source, the attacker is blocked on the domain controller, and the block expires on its own. That run is [UC-04](../UC-04/report.md).
+
 ## Evidence
 
 Screenshots supporting this investigation, sanitized before publication:

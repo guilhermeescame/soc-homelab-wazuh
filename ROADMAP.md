@@ -1,10 +1,10 @@
 # Project Roadmap
 
-The single reference for what is done, what is in progress, and what comes next. For the context behind the lab — architecture, technology choices, goals — see the [README](./README.md).
+The single reference for milestone status across the project. For the context behind the lab — architecture, technology choices, goals — see the [README](./README.md).
 
-## Current focus
+## Project status
 
-**Chapter 3 – Response and Automation** · complete
+**Complete.** Three chapters, 25 milestones, all validated: Core SOC Visibility (C1), Endpoint and Detection Engineering (C2), and Response and Automation (C3).
 
 ## How status is tracked
 

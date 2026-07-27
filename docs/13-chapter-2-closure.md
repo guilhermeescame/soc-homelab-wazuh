@@ -95,4 +95,4 @@ Every screenshot was reviewed before commit. The lab uses private IP ranges alre
 
 Chapter 2 delivered what it promised: endpoint telemetry turned into a working detection. The lab now sees a suspicious PowerShell execution, alerts on it above the threshold, distinguishes it from benign scripting, and knows which ATT&CK techniques the alert speaks to — and which it does not.
 
-What it does not do yet is respond. A validated detection is the input to that: Chapter 3 looks at small, reversible response and automation — Wazuh Active Response, alert enrichment, and controlled notifications — built on top of the detection this chapter proved.
+What it does not do yet is respond. A validated detection is the input to that: Chapter 3 looks at small, reversible response and automation — Wazuh Active Response, alert enrichment, and controlled notifications — built on top of the detection this chapter proved. That work is documented in the [Chapter 3 Scope](./14-chapter-3-scope.md) and closed in the [Chapter 3 Closure](./19-chapter-3-closure.md).
