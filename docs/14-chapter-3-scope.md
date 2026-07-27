@@ -50,15 +50,15 @@ Automated response is the first thing this lab does that can cause harm by itsel
 
 The chapter closes when all of this holds:
 
-- [ ] A CDB list of known lab hosts exists on the manager, and a child rule raises authentication failures from unknown sources; both behaviors (known source, unknown source) are tested with evidence.
-- [ ] The `netsh` Active Response triggers on the elevated rule only, blocks the offending source on the domain controller, and the timeout removes the block automatically; both the block and the reversal are observed.
-- [ ] Alerts at level 12 and above reach Discord through the custom integration; a notification is received for both the elevated authentication rule and rule 100100.
-- [ ] Response safeguards and operational risks are documented before UC-04 runs.
-- [ ] UC-04 has reviewed evidence for every step of the cycle — elevated alert, active block, contained attack, automatic reversal, received notification — and a written STAR investigation report.
-- [ ] The child rule, the sanitized CDB list, and the integration script are committed to the repository with the reasoning behind them.
-- [ ] Software versions and configuration dependencies added in this chapter are documented.
-- [ ] Known limitations and gaps are documented.
-- [ ] Published evidence contains no credentials, tokens, webhook URLs, personal data, or unnecessary infrastructure details.
+- [x] A CDB list of known lab hosts exists on the manager, and a child rule raises authentication failures from unknown sources; both behaviors (known source, unknown source) are tested with evidence.
+- [x] The `netsh` Active Response triggers on the elevated rule only, blocks the offending source on the domain controller, and the timeout removes the block automatically; both the block and the reversal are observed.
+- [x] Alerts at level 12 and above reach Discord through the custom integration; a notification is received for both the elevated authentication rule and rule 100100.
+- [x] Response safeguards and operational risks are documented before UC-04 runs.
+- [x] UC-04 has reviewed evidence for every step of the cycle — elevated alert, active block, contained attack, automatic reversal, received notification — and a written STAR investigation report.
+- [x] The child rule, the sanitized CDB list, and the integration script are committed to the repository with the reasoning behind them.
+- [x] Software versions and configuration dependencies added in this chapter are documented.
+- [x] Known limitations and gaps are documented.
+- [x] Published evidence contains no credentials, tokens, webhook URLs, personal data, or unnecessary infrastructure details.
 
 ## Evidence requirements
 

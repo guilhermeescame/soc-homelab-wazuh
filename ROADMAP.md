@@ -4,7 +4,7 @@ The single reference for what is done, what is in progress, and what comes next.
 
 ## Current focus
 
-**Chapter 3 – Response and Automation** · next: C3-07 Chapter 3 review and closure
+**Chapter 3 – Response and Automation** · complete
 
 ## How status is tracked
 
@@ -63,4 +63,4 @@ Goal: turn detection into action — alert enrichment that separates known hosts
 | C3-04 | Discord notifications | Alerts at level 12 and above reach Discord through a committed custom integration; notifications received for the elevated rule and for rule 100100. | Validated |
 | C3-05 | Response safeguards | Operational risks and their mitigations are documented and reviewed before UC-04 runs. | Validated |
 | C3-06 | UC-04: Full response cycle | The UC-02 brute force re-run produces the elevated alert, the active block, the contained attack, the automatic reversal, and the notification — each step with evidence. STAR report reviewed. | Validated |
-| C3-07 | Chapter 3 review and closure | Evidence is sanitized, limitations and lessons learned are recorded, and the chapter success criteria are reviewed. | Planned |
+| C3-07 | Chapter 3 review and closure | Evidence is sanitized, limitations and lessons learned are recorded, and the chapter success criteria are reviewed. | Validated |
