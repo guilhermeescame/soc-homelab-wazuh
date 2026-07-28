@@ -29,7 +29,7 @@ credentials/
 *.p12
 
 # Local working files (not project content)
-TODO.local.md
+*.local.md
 *-dados*.xlsx
 
 # Raw evidence stays local until reviewed and sanitized.
