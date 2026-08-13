@@ -4,7 +4,7 @@ The single reference for milestone status across the project. The [README](./REA
 
 ## Project status
 
-**Complete.** Three chapters, 25 milestones, all validated: Core SOC Visibility (C1), Endpoint and Detection Engineering (C2), and Response and Automation (C3).
+**Complete.** Three chapters, 25 milestones, everything validated: Core SOC Visibility (C1), Endpoint and Detection Engineering (C2), and Response and Automation (C3).
 
 ## How status is tracked
 
