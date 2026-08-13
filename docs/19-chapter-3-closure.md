@@ -8,7 +8,7 @@ The chapter's goals are in the [Scope](./14-chapter-3-scope.md); per-milestone s
 
 Chapter 2 ended with a detection that fired and then waited. The alert reached the dashboard and stopped there, treating a stranger and a domain workstation the same way. Chapter 3 built the half that acts on it.
 
-Enrichment came first, since everything after it depends on knowing who is behind an event. A CDB list of known lab hosts and rule 100110 ([C3-02](./15-cdb-enrichment.md)) raise an authentication failure to level 12 when the source is not on the list, while a domain host's mistyped password stays at level 5. That elevated alert became the trigger for a `netsh` Active Response on the domain controller ([C3-03](./16-active-response.md)): one address, inbound, cleared by a 180-second timeout. It blocked the attacker, refused a second attempt while the block held, and lifted itself with nobody watching. Getting high-severity alerts out to a Discord channel came next ([C3-04](./17-discord-notifications.md)), through a custom integration that took two rounds of debugging before it sent anything. The risks of running all this automatically were written down ([C3-05](./18-response-safeguards.md)) before [UC-04](../investigations/UC-04/report.md) ran the UC-02 brute force into the finished pipeline.
+Enrichment came first, since everything after it depends on knowing who is behind an event. A CDB list of known lab hosts and rule 100110 ([C3-02](./15-cdb-enrichment.md)) raise an authentication failure to level 12 when the source is not on the list, while a domain host's mistyped password stays at level 5. That elevated alert became the trigger for a `netsh` Active Response on the domain controller ([C3-03](./16-active-response.md)): one address, inbound, cleared by a 180-second timeout. It blocked the attacker, refused a second attempt while the block held, and lifted itself with nobody watching. Getting high-severity alerts out to a Discord channel came next ([C3-04](./17-discord-notifications.md)), through a custom integration that took two rounds of debugging before it sent anything. I wrote down the risks of running all this automatically ([C3-05](./18-response-safeguards.md)) before [UC-04](../investigations/UC-04/report.md) ran the UC-02 brute force into the finished pipeline.
 
 ## Success criteria review
 
@@ -16,7 +16,7 @@ Each acceptance criterion from the scope, and where it was met:
 
 | Criterion | Met by |
 |---|---|
-| A CDB list exists and a child rule raises unknown-source failures; both behaviours tested | List deployed, rule 100110 tested from an unlisted and a listed source ([C3-02](./15-cdb-enrichment.md)) |
+| A CDB list exists and a child rule raises unknown-source failures; both behaviors tested | List deployed, rule 100110 tested from an unlisted and a listed source ([C3-02](./15-cdb-enrichment.md)) |
 | The Active Response triggers on the elevated rule, blocks on the DC, and the timeout reverses it | Block and automatic reversal observed on SOC-AD ([C3-03](./16-active-response.md)) |
 | Level 12+ alerts reach Discord, for both the auth rule and rule 100100 | Notifications received for 100110 and 100100 ([C3-04](./17-discord-notifications.md)) |
 | Safeguards and operational risks documented before UC-04 | Written and committed ahead of the run ([C3-05](./18-response-safeguards.md)) |
@@ -34,11 +34,11 @@ The chapter added one detection of its own and a response built on top of it.
 
 | Technique | Covered? | How |
 |---|---|---|
-| [T1110 — Brute Force](https://attack.mitre.org/techniques/T1110/) | Detected and responded to | Rule 100110 raises unknown-source authentication failures; the Active Response blocks the source on the domain controller |
+| [T1110 Brute Force](https://attack.mitre.org/techniques/T1110/) | Detected and responded to | Rule 100110 raises unknown-source authentication failures; the Active Response blocks the source on the domain controller |
 
-Chapter 2's coverage of [T1059.001](https://attack.mitre.org/techniques/T1059/001/) and [T1105](https://attack.mitre.org/techniques/T1105/) carries forward unchanged, and rule 100100 now also reaches a notification — detection without response, since the cradle alert carries no structured source address to act on.
+Chapter 2's coverage of [T1059.001](https://attack.mitre.org/techniques/T1059/001/) and [T1105](https://attack.mitre.org/techniques/T1105/) carries forward unchanged, and rule 100100 now also reaches a notification: detection without response, since the cradle alert carries no structured source address to act on.
 
-Three things fall outside what the response reaches. It reads the source address of an authentication failure and nothing else, so lateral movement, persistence, exfiltration and the rest give it nothing to work with. An attacker operating from an address already on the known-hosts list never raises the elevated alert, so no block follows. And reaction latency leaves the opening burst of an attack untouched, since the block arrives after those attempts have finished.
+Three things fall outside what the response reaches. It reads the source address of an authentication failure and nothing else, so lateral movement, persistence, exfiltration, and the rest give it nothing to work with. An attacker operating from an address already on the known-hosts list never raises the elevated alert, so no block follows. And reaction latency leaves the opening burst of an attack untouched, since the block arrives after those attempts have finished.
 
 The lab detects a good deal more than it can act on. Chapter 3 narrowed that distance by one technique on one host.
 
@@ -68,7 +68,7 @@ Several of these are load-bearing:
 
 The response covers one rule, one technique, and one responding agent. Only the domain controller acts on an alert; the Windows endpoint and the Debian machine still just report. Chapter 2's cradle rule reaches a notification and stops there.
 
-Containment happens in the domain controller's own firewall, which keeps the attacker off that machine while the FortiGate goes on routing the traffic normally. An edge block would cover more ground, and it was left out on purpose — it needs custom scripting against the FortiGate API, a token to store, and a way around the three-policy license cap.
+Containment happens in the domain controller's own firewall, which keeps the attacker off that machine while the FortiGate goes on routing the traffic normally. An edge block would cover more ground, and I left it out on purpose: it needs custom scripting against the FortiGate API, a token to store, and a way around the three-policy license cap.
 
 The reactive design carries its latency with it. The loop from event to firewall rule runs slower than a burst of login attempts, so UC-04 saw containment land on the second attack instead of the first.
 
@@ -80,20 +80,20 @@ Notifications also depend on the manager reaching `discord.com`, the one externa
 
 ## Lessons learned
 
-The hardest lesson came from a failure that produced no error at all. The Discord integration ran, exited, and sent nothing, while `curl` from the same host reached Discord without trouble — the script caught its own exception and left quietly. Two separate problems were hiding in that silence: Wazuh's bundled Python does not trust the system CA store, and Discord's Cloudflare front rejects the default urllib user agent. Each took about a line to fix once it was visible, and finding them took far longer than fixing them. The script now writes its failures to stderr.
+The hardest lesson came from a failure that produced no error at all. The Discord integration ran, exited, and sent nothing, while `curl` from the same host reached Discord without trouble; the script caught its own exception and left quietly. Two separate problems were hiding in that silence: Wazuh's bundled Python does not trust the system CA store, and Discord's Cloudflare front rejects the default urllib user agent. Each took about a line to fix once it was visible, and finding them took far longer than fixing them. The script now writes its failures to stderr.
 
 An assumption in the chapter's own scope also turned out to be wrong. The plan expected the stock `netsh` response to come up empty on the source address, since the Windows event stores it as `win.eventdata.ipAddress` rather than `srcip`, and set aside effort for a decoder bridge or a custom script. The response found the address on its own. The workaround was never needed, and testing the assumption took a single run.
 
-Writing the safeguards before UC-04 changed what the test was for. The risks and their guardrails were already on paper, so the run had specific claims to check instead of a general impression to form. It also surfaced a claim that could not be checked at all — the management path was never at risk during an attack aimed somewhere else, so its safeguard rests on the block staying narrow rather than on evidence.
+Writing the safeguards before UC-04 changed what the test was for. The risks and their guardrails were already on paper, so the run had specific claims to check instead of a general impression to form. It also surfaced a claim that could not be checked at all: the management path was never at risk during an attack aimed somewhere else, so its safeguard rests on the block staying narrow rather than on evidence.
 
-What stands out at the end is how small a working response really is. The lab now handles a brute force from an unknown address on one host, automatically and reversibly, and everything else it detects still waits for a person to act. Four milestones went into that one behaviour, and a second technique would take much of the same work again.
+What stands out at the end is how small a working response really is. The lab now handles a brute force from an unknown address on one host, automatically and reversibly, and everything else it detects still waits for a person to act. Four milestones went into that one behavior, and a second technique would take much of the same work again.
 
 ## Evidence sanitization
 
-Every screenshot was reviewed before commit. The lab's private addressing is already published in the IP plan, so internal IPs are not sensitive. No credentials appear in any published evidence: the brute force uses a disposable `svc-test` account against wordlist entries that are visible by design, and no password in the captures belongs to a real account. The Discord webhook URL is a write credential to the channel and appears nowhere in the repository — the one screenshot showing the `ossec.conf` integration block has it redacted, and the committed integration script receives it as an argument rather than storing it. The webhook used during development was rotated after the milestone.
+I reviewed every screenshot before commit. The lab's private addressing is already published in the IP plan, so internal IPs are not sensitive. No credentials appear in any published evidence: the brute force uses a disposable `svc-test` account against wordlist entries that are visible by design, and no password in the captures belongs to a real account. The Discord webhook URL is a write credential to the channel and appears nowhere in the repository; the one screenshot showing the `ossec.conf` integration block has it redacted, and the committed integration script receives it as an argument rather than storing it. I rotated the webhook used during development after the milestone.
 
 ## Outcome and what comes next
 
-Chapter 3 delivered what it promised. An authentication failure from an address the lab does not recognise raises a high-severity alert, blocks its source on the domain controller, refuses the follow-up attempt, clears itself after three minutes, and reaches a person through a notification. The risks of running that automatically were written down first and checked afterwards.
+Chapter 3 delivered what it promised. An authentication failure from an address the lab does not recognize raises a high-severity alert, blocks its source on the domain controller, refuses the follow-up attempt, clears itself after three minutes, and reaches a person through a notification. I wrote the risks of running that automatically down first and checked them afterward.
 
-Scale is where it runs out. The response handles one technique on one host, its trust comes from a list someone types, and its containment reaches no further than the domain controller's firewall. Several improvements are visible from here — edge blocking through the FortiGate, a second responding agent, a list generated from inventory, notification aggregation that survives a burst. Whether the next chapter takes one of those or moves to a different part of the SOC is a decision for the next chapter.
+Scale is where it runs out. The response handles one technique on one host, its trust comes from a list someone types, and its containment reaches no further than the domain controller's firewall. Several improvements are visible from here: edge blocking through the FortiGate, a second responding agent, a list generated from inventory, notification aggregation that survives a burst. Whether the next chapter takes one of those or moves to a different part of the SOC is a decision for the next chapter.

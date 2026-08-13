@@ -6,7 +6,7 @@ The alerts it carries come from the two detection chains built earlier: the [dow
 
 ## The integration
 
-Discord has no native integration in Wazuh the way Slack does, so this one is custom. Two files in `/var/ossec/integrations/` make it up. A short shell wrapper runs the logic with the manager's bundled Python; the Python script reads the alert, builds a Discord embed, and posts it to the webhook. Both are committed at [`integrations/`](../integrations/), and neither holds the webhook URL — the manager passes that in at call time.
+Discord has no native integration in Wazuh the way Slack does, so this one is custom. Two files in `/var/ossec/integrations/` make it up. A short shell wrapper runs the logic with the manager's bundled Python; the Python script reads the alert, builds a Discord embed, and posts it to the webhook. Both are committed at [`integrations/`](../integrations/), and neither holds the webhook URL; the manager passes that in at call time.
 
 The manager side is one block in `ossec.conf`:
 
@@ -20,27 +20,27 @@ The manager side is one block in `ossec.conf`:
 ```
 
 ![The integration block in ossec.conf](./img/17-discord/01-integration-config.png)
-*The `custom-discord` integration, filtering on level 12 and writing the alert as JSON. The `hook_url` holds the Discord webhook and is redacted here — it is a write credential to the channel and never enters the repository.*
+*The `custom-discord` integration, filtering on level 12 and writing the alert as JSON. The `hook_url` holds the Discord webhook and is redacted here; it is a write credential to the channel and never enters the repository.*
 
-The `<level>12</level>` line decides which alerts go out, and it decides on severity alone. Every alert at level 12 or higher reaches Discord — both custom rules sit at level 12 — and so does any built-in rule at that level or above. `alert_format json` hands the script the full alert as a structured file, which is what the field extraction below relies on.
+The `<level>12</level>` line decides which alerts go out, and it decides on severity alone. Every alert at level 12 or higher reaches Discord (both custom rules sit at level 12) and so does any built-in rule at that level or above. `alert_format json` hands the script the full alert as a structured file, which is what the field extraction below relies on.
 
 ## What the script sends
 
-The script pulls a handful of fields from the alert — rule id, level, description, agent, source address, MITRE technique, and groups — and lays them out as a Discord embed, coloured red for level 12 and above. The source address comes from `srcip` when present and falls back to `win.eventdata.ipAddress`, the field the Windows authentication events carry, so an auth-failure alert arrives with the attacker's address already filled in.
+The script pulls a handful of fields from the alert (rule id, level, description, agent, source address, MITRE technique, and groups) and lays them out as a Discord embed, colored red for level 12 and above. The source address comes from `srcip` when present and falls back to `win.eventdata.ipAddress`, the field the Windows authentication events carry, so an auth-failure alert arrives with the attacker's address already filled in.
 
 ## Verification
 
-Both detection chains were run against the live integration, and each produced its message in the channel.
+I ran both detection chains against the live integration, and each produced its message in the channel.
 
 The download cradle raised its rule and a notification followed:
 
 ![The cradle notification in Discord](./img/17-discord/02-notification-cradle.png)
-*Rule 100100 in the channel — the PowerShell download cradle on SOC-WIN10, mapped to T1059.001 and T1105. The same cradle also tripped built-in rule 92213 at level 15 (an executable dropped in a suspicious folder); both cleared the level-12 filter, which is the severity threshold at work rather than a rule list.*
+*Rule 100100 in the channel: the PowerShell download cradle on SOC-WIN10, mapped to T1059.001 and T1105. The same cradle also tripped built-in rule 92213 at level 15 (an executable dropped in a suspicious folder); both cleared the level-12 filter, which is the severity threshold at work rather than a rule list.*
 
 The brute force raised the enriched rule, with the source address carried through:
 
 ![The brute-force notifications in Discord](./img/17-discord/03-notification-brute-force.png)
-*Rule 100110 from SOC-AD, each message naming the unknown source 10.10.20.10 and the T1110 technique. The burst produced one message per alert — the volume point discussed below.*
+*Rule 100110 from SOC-AD, each message naming the unknown source 10.10.20.10 and the T1110 technique. The burst produced one message per alert, the volume point discussed below.*
 
 | Check | Expected | Observed | Evidence |
 |---|---|---|---|
@@ -50,9 +50,9 @@ The brute force raised the enriched rule, with the source address carried throug
 
 ## Getting it to send
 
-The integration failed silently on the first attempt — the alert fired, the script ran, and nothing reached Discord. Two problems sat behind it, and finding them meant taking the send apart.
+The integration failed silently on the first attempt: the alert fired, the script ran, and nothing reached Discord. Two problems sat behind it, and finding them meant taking the send apart.
 
-The first was TLS. The manager's system `curl` reached Discord fine, but the bundled Python did not: it raised `CERTIFICATE_VERIFY_FAILED`, unable to find a local issuer. Wazuh's embedded interpreter does not trust the system CA store the way the OS tools do. Pointing it at the system bundle explicitly — `/etc/ssl/certs/ca-certificates.crt`, the same store `curl` uses — cleared the handshake.
+The first was TLS. The manager's system `curl` reached Discord fine, but the bundled Python did not: it raised `CERTIFICATE_VERIFY_FAILED`, unable to find a local issuer. Wazuh's embedded interpreter does not trust the system CA store the way the OS tools do. Pointing it at the system bundle explicitly (`/etc/ssl/certs/ca-certificates.crt`, the same store `curl` uses) cleared the handshake.
 
 The second surfaced only once TLS worked: an HTTP 403 from Discord. The webhook was valid, but the request looked wrong to the Cloudflare front that Discord sits behind, which rejects the default `Python-urllib` user agent. Setting a plain custom user agent on the request got it through.
 
@@ -64,9 +64,9 @@ Notifications carry no deduplication, unlike the Active Response. Rule 100110 fi
 
 Because the filter keys on severity, the channel gets every level-12-and-above alert, the two custom rules included but not alone. Rule 92213 turning up beside the cradle is a mild example; a noisier environment would surface far more, and quieting it down means filtering on specific rule IDs instead of a level.
 
-The webhook URL can post to the channel, so it counts as a credential. It stays in `ossec.conf` on the manager and nowhere else — not the repository, not a screenshot — and if it ever leaks, the fix is to delete it and generate a new one. The channel it writes to is private to the lab.
+The webhook URL can post to the channel, so it counts as a credential. It stays in `ossec.conf` on the manager and nowhere else, not the repository and not a screenshot, and if it ever leaks, the fix is to delete it and generate a new one. The channel it writes to is private to the lab.
 
-Delivery hangs on the manager reaching `discord.com`. The SOC network allows that now, but this is the one part of the chapter that has to leave the network to do its job; detection and response run entirely on the manager and its agents. If that egress fails, the alert still lands in Wazuh — the message just never goes out.
+Delivery hangs on the manager reaching `discord.com`. The SOC network allows that now, but this is the one part of the chapter that has to leave the network to do its job; detection and response run entirely on the manager and its agents. If that egress fails, the alert still lands in Wazuh; the message just never goes out.
 
 ## Evidence
 
