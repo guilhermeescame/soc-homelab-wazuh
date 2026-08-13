@@ -31,6 +31,7 @@ credentials/
 # Local working files (not project content)
 *.local.md
 *-dados*.xlsx
+.claude/
 
 # Raw evidence stays local until reviewed and sanitized.
 # Only sanitized material goes into investigations/*/evidence/.
