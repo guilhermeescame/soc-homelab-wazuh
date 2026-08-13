@@ -12,9 +12,9 @@ Chapter context and boundaries are in the [Chapter 1 Scope](./00-project-scope.m
 | CPU | Intel Xeon E5-2680 v4, 14 cores |
 | Memory | 64 GB |
 | Storage | 1 TB SSD (`datastore1`) |
-| Physical NIC | `vmnic0` — Realtek RTL8111, 1 GbE, `r8168` driver |
+| Physical NIC | `vmnic0`, Realtek RTL8111, 1 GbE, `r8168` driver |
 
-The ESXi image is customized because the onboard Realtek RTL8111 has no driver in the stock distribution — the community `r8168` driver is bundled in. ESXi 6.7 is also past end of support. The host is isolated from the internet, so the lab accepts both risks; they are tracked under known limitations below.
+The ESXi image is customized because the onboard Realtek RTL8111 has no driver in the stock distribution; the image bundles the community `r8168` driver instead. ESXi 6.7 is also past end of support. The host stays isolated from the internet, so the lab accepts both risks; the known limitations below track them.
 
 ## Virtual networking
 
@@ -26,25 +26,25 @@ Only `vSwitch0` has a physical uplink. The SOC and Attack networks exist only in
 | vSwitch-Lab | No | LAN Soc | **Accept** | Reject (default) | SOC Network |
 | vSwitch-Attack | No | Attack-Network | Reject (default) | Reject (default) | Attack Network |
 
-Promiscuous mode on `vSwitch-Lab` is what makes Suricata's passive capture possible, as documented in the [sensor validation](./05-suricata-sensor.md): with it accepted, an interface in the `LAN Soc` port group can see traffic addressed to the other SOC hosts. Forged transmits stays at the default, since a passive sensor does not transmit on its capture interface.
+Promiscuous mode on `vSwitch-Lab` makes Suricata's passive capture possible, as documented in the [sensor validation](./05-suricata-sensor.md): with it accepted, an interface in the `LAN Soc` port group can see traffic addressed to the other SOC hosts. Forged transmits stays at the default, since a passive sensor does not transmit on its capture interface.
 
-The diagram below shows the topology as configured in ESXi — port groups included. The screenshot listed under [Evidence](#evidence) documents the same view straight from the Host Client.
+The diagram below shows the topology as configured in ESXi, port groups included. The screenshot listed under [Evidence](#evidence) documents the same view straight from the Host Client.
 
 ```mermaid
 flowchart LR
     PHY["Physical network"] --- NIC["vmnic0<br/>Realtek RTL8111, 1 GbE"]
 
     subgraph ESXI["ESXi 6.7 host"]
-        subgraph SW0["vSwitch0 — physical uplink"]
+        subgraph SW0["vSwitch0: physical uplink"]
             WANSOC["WAN Soc"]
             MGMT["Management Network"]
         end
 
-        subgraph SWLAB["vSwitch-Lab — internal, promiscuous: Accept"]
+        subgraph SWLAB["vSwitch-Lab: internal, promiscuous Accept"]
             LANSOC["LAN Soc"]
         end
 
-        subgraph SWATK["vSwitch-Attack — internal"]
+        subgraph SWATK["vSwitch-Attack: internal"]
             ATKNET["Attack-Network"]
         end
 
@@ -106,12 +106,12 @@ The allocation totals 25 vCPU and 42 GB of RAM against 14 physical cores and 64 
 2. **SOC → external:** SOC hosts reach the internet through port2 → port1 under the `SOC-to-Internet` policy. Inbound access from the WAN side is limited to the management workstation, which reaches the SOC Network through the `MGMT-to-SOC` policy and a static route configured on the workstation itself (10.10.10.0/24 via the FortiGate WAN address).
 3. **Management:** the ESXi Host Client (192.168.16.227) and the FortiGate web interface (192.168.16.244) are reached from the physical network only.
 
-Traffic the FortiGate denies never reaches the SOC Network, so it appears only in FortiGate logs — Suricata sees the monitored segment, not the firewall's ingress.
+Traffic the FortiGate denies never reaches the SOC Network, so it appears only in FortiGate logs; Suricata sees the monitored segment, not the firewall's ingress.
 
 ## Known limitations
 
 - External connectivity, management, and lab traffic share the single physical NIC; there is no out-of-band management path.
-- The Realtek RTL8111 depends on a community driver in a customized ESXi image — an unsupported configuration.
+- The Realtek RTL8111 depends on a community driver in a customized ESXi image, an unsupported configuration.
 - ESXi 6.7 no longer receives security updates.
 - The FortiGate Evaluation license allows three firewall policies, and `SOC-to-Internet` already occupies one of them.
 

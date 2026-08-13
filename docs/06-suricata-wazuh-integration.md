@@ -6,11 +6,11 @@ The sensor producing `eve.json` is documented in the [Suricata Sensor Validation
 
 ## How it works
 
-The integration needs no new network path and no new component. The SOC-NIDS host already runs a Wazuh agent for its own system logs; this milestone points that agent at `/var/log/suricata/eve.json` as an additional log source. Because Suricata writes one JSON object per line, the agent forwards each event as structured data and the manager's JSON decoder takes it from there — Wazuh ships Suricata rules out of the box, so no custom decoding is involved.
+The integration needs no new network path and no new component. The SOC-NIDS host already runs a Wazuh agent for its own system logs; this milestone points that agent at `/var/log/suricata/eve.json` as an additional log source. Because Suricata writes one JSON object per line, the agent forwards each event as structured data and the manager's JSON decoder takes it from there. Wazuh ships Suricata rules out of the box, so no custom decoding is involved.
 
 ## Sensor ruleset
 
-Ingesting `eve.json` only proves transport. For Wazuh to raise a Suricata *alert*, the sensor needs detection rules loaded — flow and protocol events alone stay below the alert threshold.
+Ingesting `eve.json` only proves transport. For Wazuh to raise a Suricata *alert*, the sensor needs detection rules loaded; flow and protocol events alone stay below the alert threshold.
 
 The ruleset is ET Open, fetched with `suricata-update`, which consolidates everything into a single rule file. After a service restart, `suricata.log` confirms the load:
 
@@ -33,9 +33,9 @@ The agent restarted clean and SOC-NIDS stayed **Active** in the dashboard, with 
 
 ## Verification
 
-The integration counts as validated when a controlled, recognizable Suricata alert — not background noise — is generated on the monitored segment and found in Wazuh with the event's fields decoded and the right agent attributed.
+The integration counts as validated when a controlled, recognizable Suricata alert is generated on the monitored segment and found in Wazuh with the event's fields decoded and the right agent attributed. Background noise doesn't qualify.
 
-The controlled event was `curl http://testmynids.org/uid/index.html` from Windows 10 (10.10.10.30). The response mimics the output of `id` for root, which trips the ET Open signature `GPL ATTACK_RESPONSE id check returned root` — the classic NIDS smoke test. The alert fires on the *response* leg of the connection, so the decoded event shows the Windows host as destination. The sensor is nowhere in that path; it sees the exchange only through the promiscuous capture validated in C1-06.
+The controlled event was `curl http://testmynids.org/uid/index.html` from Windows 10 (10.10.10.30). The response mimics the output of `id` for root, which trips the ET Open signature `GPL ATTACK_RESPONSE id check returned root`, the classic NIDS smoke test. The alert fires on the *response* leg of the connection, so the decoded event shows the Windows host as destination. The sensor is nowhere in that path; it sees the exchange only through the promiscuous capture validated in C1-06.
 
 ![Decoded Suricata alert in Wazuh](./img/06-integration/wazuh-suricata-alert-detail.png)
 *The expanded event: the test signature (2100498) attributed to SOC-NIDS, with protocol, addresses, and alert metadata parsed out of `eve.json`.*
@@ -48,8 +48,8 @@ The controlled event was `curl http://testmynids.org/uid/index.html` from Window
 
 ## Known limitations
 
-- Most of the events in the validation window are stream-engine noise — `SURICATA STREAM` invalid-ACK variants and `Ethertype unknown` — a known artifact of capturing inside a virtual switch, where NIC offloading hands the sensor packets that never crossed a physical wire in that form. Harmless here, but it inflates event counts and would need tuning in a production sensor.
-- Only events that match a Wazuh rule above the alert threshold surface in the dashboard. Low-level `eve.json` records (flow, DNS, TLS metadata) are read and evaluated but not stored as alerts by default — full-take retention would require enabling the archives, which stays out of this chapter.
+- Most of the events in the validation window are stream-engine noise: `SURICATA STREAM` invalid-ACK variants and `Ethertype unknown`, a known artifact of capturing inside a virtual switch, where NIC offloading hands the sensor packets that never crossed a physical wire in that form. Harmless here, but it inflates event counts and would need tuning in a production sensor.
+- Only events that match a Wazuh rule above the alert threshold surface in the dashboard. Low-level `eve.json` records (flow, DNS, TLS metadata) are read and evaluated but not stored as alerts by default; full-take retention would require enabling the archives, which stays out of this chapter.
 - Alert coverage is only as good as the sensor's ruleset; an unmatched technique produces protocol metadata, not an alert. Ruleset tuning belongs to detection engineering (Chapter 2).
 
 ## Evidence

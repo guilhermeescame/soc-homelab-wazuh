@@ -2,20 +2,20 @@
 
 This document is the contract for Chapter 1: what it must deliver, what stays out, and what "done" means. The architecture and technology context live in the [README](../README.md); execution status lives in the [Roadmap](../ROADMAP.md).
 
-Chapter 1 builds the minimum monitoring workflow: firewall, network, identity, and endpoint telemetry collected in Wazuh, exercised by controlled tests, and investigated with documented evidence. Detection engineering and automated response come later — first the data has to be trustworthy.
+Chapter 1 builds the minimum monitoring workflow: firewall, network, identity, and endpoint telemetry collected in Wazuh, exercised by controlled tests, and investigated with documented evidence. Detection engineering and automated response come later; first the data has to be trustworthy.
 
 ## Environment summary
 
-The lab is three network areas on a single ESXi host: the physical network (ESXi management and the FortiGate WAN interface), the SOC Network (monitored systems and security platforms), and the isolated Attack Network (Kali Linux, no physical uplink). The FortiGate is the only routed path between the Attack and SOC networks, and every test targets systems owned by the lab.
+The lab is three network areas on a single ESXi host: the physical network (ESXi management and the FortiGate WAN interface), the SOC Network (monitored systems and security platforms), and the isolated Attack Network (Kali Linux, no physical uplink). The FortiGate is the only routed path between the Attack and SOC networks, and every test targets systems the lab owns.
 
 A few constraints shape what this chapter can promise:
 
 - the FortiGate Evaluation license allows at most three firewall policies, which limits how finely traffic can be separated;
 - Wazuh runs as a single all-in-one node, adequate for lab scale but not for production ingestion;
-- Suricata is a passive sensor, so its visibility depends on the capture interface and virtual switch configuration — traffic denied before reaching the monitored path may appear only in FortiGate logs;
+- Suricata is a passive sensor, so its visibility depends on the capture interface and virtual switch configuration: traffic denied before reaching the monitored path may appear only in FortiGate logs;
 - the lab validates monitoring behavior at small scale, not enterprise traffic volume.
 
-The complete infrastructure reference — ESXi resources, virtual networking, VM inventory, IP plan, and traffic paths — is documented in the [Infrastructure Baseline](./01-infrastructure-baseline.md).
+The [Infrastructure Baseline](./01-infrastructure-baseline.md) holds the complete infrastructure reference: ESXi resources, virtual networking, VM inventory, IP plan, and traffic paths.
 
 ## Telemetry sources
 
@@ -27,7 +27,7 @@ The complete infrastructure reference — ESXi resources, virtual networking, VM
 | FortiGate | Firewall traffic and system logs | Syslog to Wazuh |
 | Suricata | Network alerts and protocol events from `eve.json` | Local file collection through the Wazuh Agent |
 
-Sysmon is deliberately absent from this baseline — it belongs to the detection engineering chapter.
+Sysmon stays out of this baseline on purpose; it belongs to the detection engineering chapter.
 
 ## Validation scenarios
 
@@ -44,7 +44,7 @@ Chapter 1 closes when every item below holds:
 
 - [x] The FortiGate isolates the SOC Network from the Attack Network.
 - [x] Kali reaches SOC Network systems only through an authorized firewall policy.
-- [x] Wazuh receives and correctly identifies telemetry from Active Directory, Windows 10, Debian, Suricata, and FortiGate.
+- [x] Wazuh receives and identifies telemetry from Active Directory, Windows 10, Debian, Suricata, and FortiGate.
 - [x] Suricata captures and records test traffic reaching the monitored network.
 - [x] UC-01 produces the expected FortiGate, Suricata, and Wazuh records.
 - [x] UC-02 produces the expected Windows Security Events and Wazuh records.
@@ -57,14 +57,14 @@ Chapter 1 closes when every item below holds:
 
 Each scenario must connect the test activity to the telemetry it produced. The evidence set includes the date, scope, and systems involved; the activity performed; the relevant records from the original source and from Wazuh; expected versus observed results; and the investigation conclusion, including any visibility gaps.
 
-Everything published goes through sanitization first: screenshots and event excerpts are reviewed to remove credentials, personal data, and infrastructure details that don't need to be public.
+Everything published goes through sanitization first: I review screenshots and event excerpts and remove credentials, personal data, and infrastructure details that don't need to be public.
 
 Investigation reports follow a STAR structure when it improves clarity:
 
-- **Situation** — lab context and the activity under investigation;
-- **Task** — what the investigation set out to confirm;
-- **Action** — the test performed, the telemetry reviewed, the analysis done;
-- **Result** — observed events, detection outcome, conclusion, and identified gaps.
+- **Situation**: lab context and the activity under investigation;
+- **Task**: what the investigation set out to confirm;
+- **Action**: the test performed, the telemetry reviewed, the analysis done;
+- **Result**: observed events, detection outcome, conclusion, and identified gaps.
 
 ## Out of scope
 
@@ -85,5 +85,5 @@ Excluded from Chapter 1:
 
 ## Related documentation
 
-- [README](../README.md) — project introduction, architecture, and technology choices.
-- [Project Roadmap](../ROADMAP.md) — milestones, current focus, and status.
+- [README](../README.md): project introduction, architecture, and technology choices.
+- [Project Roadmap](../ROADMAP.md): milestones, current focus, and status.

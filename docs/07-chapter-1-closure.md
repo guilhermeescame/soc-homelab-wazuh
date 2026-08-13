@@ -6,9 +6,9 @@ The chapter's goals are in the [Scope](./00-project-scope.md); per-milestone sta
 
 ## What the chapter delivered
 
-Chapter 1 built the minimum monitoring workflow — firewall, network, identity, and endpoint telemetry centralized in Wazuh — and proved it with two investigations instead of calling it done at install time.
+Chapter 1 built the minimum monitoring workflow, with firewall, network, identity, and endpoint telemetry centralized in Wazuh, and proved it with two investigations instead of calling it done at install time.
 
-The workflow now runs end to end. The FortiGate segments the three networks and logs what crosses between them ([C1-03](./02-fortigate-segmentation.md)). Every monitored system reports to Wazuh as an active agent ([C1-04](./03-wazuh-agent-onboarding.md)), the firewall sends its logs by syslog ([C1-05](./04-fortigate-telemetry.md)), and the Suricata sensor watches the SOC segment passively ([C1-06](./05-suricata-sensor.md)) and forwards its events to the SIEM ([C1-07](./06-suricata-wazuh-integration.md)). Two controlled tests exercised the whole chain: a network scan in [UC-01](../investigations/UC-01/report.md) and a credential brute force in [UC-02](../investigations/UC-02/report.md), each traced from the attacker's action to the record it left in Wazuh.
+The workflow now runs end to end. The FortiGate segments the three networks and logs what crosses between them ([C1-03](./02-fortigate-segmentation.md)). Every monitored system reports to Wazuh as an active agent ([C1-04](./03-wazuh-agent-onboarding.md)), the firewall sends its logs by syslog ([C1-05](./04-fortigate-telemetry.md)), and the Suricata sensor watches the SOC segment without touching it ([C1-06](./05-suricata-sensor.md)) and forwards its events to the SIEM ([C1-07](./06-suricata-wazuh-integration.md)). Two controlled tests exercised the whole chain: a network scan in [UC-01](../investigations/UC-01/report.md) and a credential brute force in [UC-02](../investigations/UC-02/report.md), each traced from the attacker's action to the record it left in Wazuh.
 
 ## Success criteria review
 
@@ -40,7 +40,7 @@ The versions the chapter was built and validated on:
 | SIEM | Wazuh 4.14.6 (all-in-one: manager, indexer, dashboard) |
 | Wazuh agents | 4.14.6 (MSI on Windows, `.deb` on Linux) |
 | Network IDS | Suricata 8.0.6 (AF_PACKET mode) |
-| Suricata ruleset | ET Open via `suricata-update` — 52,003 rules loaded |
+| Suricata ruleset | ET Open via `suricata-update`, 52,003 rules loaded |
 | Wazuh / Suricata hosts | Ubuntu Server 24.04 |
 | Domain controller | Windows Server 2022 |
 | Windows endpoint | Windows 10 Pro |
@@ -60,30 +60,30 @@ A few configuration choices matter more than the rest. Change one and part of th
 
 The chapter has real limitations. Listing them is part of closing it honestly.
 
-**Infrastructure.** One physical NIC carries WAN, management, and lab traffic, so there is no out-of-band management path. The onboard Realtek adapter needs a community driver in a customized ESXi image, which is unsupported, and ESXi 6.7 is past end of support. These are accepted because the host has no internet access.
+**Infrastructure.** One physical NIC carries WAN, management, and lab traffic, so there is no out-of-band management path. The onboard Realtek adapter needs a community driver in a customized ESXi image, which is unsupported, and ESXi 6.7 is past end of support. The lab accepts these because the host has no internet access.
 
-**Firewall.** The Evaluation license allows three policies, and all three are in use; any new segmentation need means changing an existing rule. Admin access to the FortiGate is open on all three interfaces, including the Attack Network, for lab convenience. And `Attack-to-SOC` allows all traffic on purpose — the SOC is exposed to the Attack Network so that attacks cross the boundary and get logged.
+**Firewall.** The Evaluation license allows three policies, and all three are in use; any new segmentation need means changing an existing rule. Admin access to the FortiGate is open on all three interfaces, including the Attack Network, for lab convenience. And `Attack-to-SOC` allows all traffic on purpose: the SOC is exposed to the Attack Network so that attacks cross the boundary and get logged.
 
-**Telemetry.** Syslog over UDP can drop events without warning. The promiscuous port group shows the whole segment to every VM in `LAN Soc`, not just the sensor — closer to a SPAN port than a hardware TAP. Suricata only sees traffic that reaches the monitored segment, so anything the FortiGate denies first appears only in the firewall logs. Capturing inside a virtual switch also produces steady stream-engine noise that inflates event counts and would need tuning on a real sensor.
+**Telemetry.** Syslog over UDP can drop events without warning. The promiscuous port group shows the whole segment to every VM in `LAN Soc`, not just the sensor, closer to a SPAN port than a hardware TAP. Suricata only sees traffic that reaches the monitored segment, so anything the FortiGate denies first appears only in the firewall logs. Capturing inside a virtual switch also produces steady stream-engine noise that inflates event counts and would need tuning on a real sensor.
 
-**Detection.** The clearest gap is the distance between visible and actionable. Individual events usually sit below the alert threshold. UC-01's full scan never rose above `Informational` and would not have alerted anyone on its own; UC-02's repeated failures did escalate, but only because a correlation rule caught the repetition. Correlation is what makes telemetry actionable, and building it is detection-engineering work for Chapter 2.
+**Detection.** The clearest gap is the distance between visible and actionable. Individual events usually sit below the alert threshold. UC-01's full scan never rose above `Informational` and would not have alerted anyone on its own; UC-02's repeated failures did escalate, but only because a correlation rule caught the repetition. Correlation makes telemetry actionable, and building it is detection-engineering work for Chapter 2.
 
-**Scope of the scenarios.** Both tests gave the attacker advantages a real one would have to earn — UC-02 targeted a username known in advance instead of discovered. The scenarios prove the telemetry works, not that the lab would stop a real attacker.
+**Scope of the scenarios.** Both tests gave the attacker advantages a real one would have to earn; UC-02 targeted a username known in advance instead of discovered. The scenarios prove the telemetry works, not that the lab would stop a real attacker.
 
 ## Lessons learned
 
-Seeing an attack and being alerted to it are different things, and the gap between them is the real work. The two scenarios showed it plainly: the scan stayed at low severity, while the brute force raised an alert only because a rule counted the repeated failures. Coverage is not detection.
+Seeing an attack and being alerted to it are different things, and the gap between them is the real work. The two scenarios showed it: the scan stayed at low severity, while the brute force raised an alert only because a rule counted the repeated failures. Coverage by itself detects nothing.
 
-Separating installed from proven was worth the effort. Testing each milestone with a known event, instead of assuming the pipeline worked, caught problems a checklist would miss — like the Suricata service that started but could not open its socket. That is the same habit an analyst uses: generate an event and go find it.
+Separating installed from proven was worth the effort. Testing each milestone with a known event, instead of assuming the pipeline worked, caught problems a checklist would miss, like the Suricata service that started but could not open its socket. That is the same habit an analyst uses: generate an event and go find it.
 
-The constraints helped. The three-policy limit forced clear choices about which paths get a rule and which rely on the implicit deny. And passive monitoring has hard edges — the sensor only sees its own segment — which is why firewall, sensor, and endpoint telemetry together cover more than any one source alone.
+The constraints helped. The three-policy limit forced clear choices about which paths get a rule and which rely on the implicit deny. Passive monitoring has hard edges too, since the sensor only sees its own segment, and that is why firewall, sensor, and endpoint telemetry together cover more than any one source alone.
 
 ## Evidence sanitization
 
-Every screenshot was reviewed before commit. The lab uses private IP ranges already listed in the IP plan, so internal addresses are not sensitive. Personal VMs unrelated to the lab are blurred in the ESXi captures. No credentials or passwords appear in any published evidence: the `svc-test` account is disposable, its real password stays in a local file excluded by `.gitignore`, and the passwords shown in the UC-02 command are the attacker's wrong guesses. The hostnames and the `adserver.local` domain are lab-internal.
+I reviewed every screenshot before commit. The lab uses private IP ranges already listed in the IP plan, so internal addresses are not sensitive. Personal VMs unrelated to the lab are blurred in the ESXi captures. No credentials or passwords appear in any published evidence: the `svc-test` account is disposable, its real password stays in a local file excluded by `.gitignore`, and the passwords shown in the UC-02 command are the attacker's wrong guesses. The hostnames and the `adserver.local` domain are lab-internal.
 
 ## Outcome and what comes next
 
 Chapter 1 delivered what it promised: reliable telemetry from firewall, network, identity, and endpoints, centralized in Wazuh and validated by two investigations. The lab can see attacker activity crossing its boundary and record it accurately.
 
-What it cannot do yet is decide — turn that visibility into alerts worth acting on. That is Chapter 2: Sysmon, custom Wazuh rules, false-positive tuning, and mapping detections to MITRE ATT&CK. Visibility came first because detection engineering is built on top of it.
+It cannot yet decide, which means turning that visibility into alerts worth acting on. That is Chapter 2: Sysmon, custom Wazuh rules, false-positive tuning, and mapping detections to MITRE ATT&CK. Visibility came first because detection engineering is built on top of it.
