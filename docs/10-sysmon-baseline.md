@@ -1,12 +1,12 @@
 # Sysmon Telemetry Baseline
 
-Milestone C2-03 closes the distance between having Sysmon installed and knowing what it actually produces. An hour of ordinary use on SOC-WIN10 was measured and investigated, and a second controlled event — this time involving network telemetry — was traced from the endpoint to the manager.
+Milestone C2-03 closes the distance between having Sysmon installed and knowing what it actually produces. I measured and investigated an hour of ordinary use on SOC-WIN10, and traced a second controlled event, this time involving network telemetry, from the endpoint to the manager.
 
 The pipeline this builds on is documented in the [Sysmon Deployment](./09-sysmon-deployment.md); the reasoning for measuring normal before writing rules is in the [Chapter 2 Scope](./08-chapter-2-scope.md). Status is tracked in the [Roadmap](../ROADMAP.md).
 
 ## The measurement window
 
-The window ran on 2026-07-16, from 14:30 to 15:30 local time, while the endpoint was used normally — some browsing, applications opened and closed, files deleted, a few pings. Counting was done on the endpoint itself with `Get-WinEvent`. Sysmon recorded 753 events in that hour:
+The window ran on 2026-07-16, from 14:30 to 15:30 local time, while I used the endpoint normally: some browsing, applications opened and closed, files deleted, a few pings. I counted on the endpoint itself with `Get-WinEvent`. Sysmon recorded 753 events in that hour:
 
 | Event ID | What it records | Count |
 |---|---|---|
@@ -21,13 +21,13 @@ The window ran on 2026-07-16, from 14:30 to 15:30 local time, while the endpoint
 
 ## What the numbers say
 
-Most of the hour belongs to one binary. GoogleUpdater's `updater.exe` accounts for 458 of the 596 process creations — 77% — and nothing else in the top ten passes 33 occurrences. Normal on this endpoint means an updater checking on itself every few seconds, with browsers and system processes making up the rest. A rule that treats frequent process creation as suspicious would page someone all day here, which puts `updater.exe` first on the tuning list when C2-06 comes around.
+Most of the hour belongs to one binary. GoogleUpdater's `updater.exe` accounts for 458 of the 596 process creations (77%), and nothing else in the top ten passes 33 occurrences. Normal on this endpoint means an updater checking on itself every few seconds, with browsers and system processes making up the rest. A rule that treats frequent process creation as suspicious would page someone all day here, which puts `updater.exe` first on the tuning list when C2-06 comes around.
 
-The single Event ID 8 took longer to close. CreateRemoteThread appears in the SwiftOnSecurity configuration because injection techniques use it, and registering "one occurrence" without asking who fired it would defeat the purpose of a baseline. The full history of the event on this endpoint came down to two patterns. `dwm.exe` opens threads in `csrss.exe` under `Window Manager\DWM-1`, repeatedly and always from the same start address — the Desktop Window Manager doing its job. And Defender's `MpCmdRun.exe` once received a console control signal through `KERNELBASE.dll!CtrlRoutine`, which is how Windows delivers a Ctrl+C to a console process. Both are ordinary. The gain is for the future: if an Event ID 8 ever shows up here with a different source, it has no crowd to hide in.
+The single Event ID 8 took longer to close. CreateRemoteThread appears in the SwiftOnSecurity configuration because injection techniques use it, and registering "one occurrence" without asking who fired it would defeat the purpose of a baseline. The full history of the event on this endpoint came down to two patterns. `dwm.exe` opens threads in `csrss.exe` under `Window Manager\DWM-1`, repeatedly and always from the same start address: the Desktop Window Manager doing its job. And Defender's `MpCmdRun.exe` once received a console control signal through `KERNELBASE.dll!CtrlRoutine`, which is how Windows delivers a Ctrl+C to a console process. Both are ordinary. The gain is for the future: if an Event ID 8 ever shows up here with a different source, it has no crowd to hide in.
 
 ## The controlled event
 
-The deployment milestone traced a `notepad.exe` to the manager, which proved transport and little else. The coming PowerShell scenario will lean on network telemetry, so this validation traced that instead. A single `Invoke-WebRequest` to `http://testmynids.org/uid/index.html` produced two events on the endpoint — the DNS query for the domain (Event ID 22) and the TCP connection to port 80 (Event ID 3), both from `powershell.exe` — and both arrived in the manager archives decoded and attributed to SOC-WIN10. The archives were enabled and reverted the same way as in the [deployment](./09-sysmon-deployment.md), for the same level-0 reason.
+The deployment milestone traced a `notepad.exe` to the manager, which proved transport and little else. The coming PowerShell scenario will lean on network telemetry, so this validation traced that instead. A single `Invoke-WebRequest` to `http://testmynids.org/uid/index.html` produced two events on the endpoint, the DNS query for the domain (Event ID 22) and the TCP connection to port 80 (Event ID 3), both from `powershell.exe`, and both arrived in the manager archives decoded and attributed to SOC-WIN10. I enabled and reverted the archives the same way as in the [deployment](./09-sysmon-deployment.md), for the same level-0 reason.
 
 Reusing the [C1-07 test URL](./06-suricata-wazuh-integration.md) means the same request now exists in two independent telemetry layers. Suricata saw an HTTP exchange on the wire; Sysmon saw `powershell.exe` make it, and under which user. When an investigation needs to tie a network alert to the process behind it, that seam is where the two meet.
 
@@ -42,7 +42,7 @@ Reusing the [C1-07 test URL](./06-suricata-wazuh-integration.md) means the same 
 ## Known limitations
 
 - An hour of light interactive use is a snapshot. Heavier Office or development work would reshape the distribution, and a production baseline would watch days, not sixty minutes.
-- The counts were taken on the endpoint. On the manager side the level-0 mappings still swallow everything — nothing here raises an alert until C2-05 — and the archives only ran long enough to trace the controlled event.
+- I took the counts on the endpoint. On the manager side the level-0 mappings still swallow everything (nothing here raises an alert until C2-05), and the archives only ran long enough to trace the controlled event.
 - Whatever the endpoint did not do during the window has no baseline. The first scheduled task at an odd hour or the first remote logon will look new, because for this dataset it is.
 
 ## Evidence
